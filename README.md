@@ -3,7 +3,7 @@
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F2027,50:203A43,100:2C5364&height=230&section=header&text=LongQi%20Wang&fontSize=52&fontColor=ffffff&fontAlignY=38&desc=Computer%20Vision%20%C2%B7%20Visual%20Localization%20%C2%B7%20SLAM%20%C2%B7%20Autonomous%20Driving&descAlignY=60&descSize=17&animation=fadeIn" width="100%" />
 
 <a href="https://github.com/refuse-wrong">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=24&duration=2800&pause=900&color=36BCF7&center=true&vCenter=true&width=780&lines=Hi%2C+I'm+LongQi+Wang+%F0%9F%91%8B;Computer+Vision+%26+Robotics+Developer;Exploring+Visual+Localization+and+SLAM;Building+reliable+systems+with+C%2B%2B+and+Python" alt="Typing SVG" />
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=24&duration=2800&pause=900&color=36BCF7&center=true&vCenter=true&width=780&lines=Hi%2C+I'm+LongQi+Wang+%F0%9F%91%8B;Computer+Vision+%26+Robotics+Developer;Exploring+Visual+Localization+and+SLAM;Lane+Tracking+Post-processing+with+Kalman+Filter;Building+reliable+systems+with+C%2B%2B+and+Python" alt="Typing SVG" />
 </a>
 
 <br/>
@@ -37,6 +37,8 @@ struct Developer {
         "Visual Place Recognition",
         "6-DoF Visual Localization",
         "SLAM & Sensor Fusion",
+        "Lane Tracking & Post-processing",
+        "Kalman Filtering",
         "Autonomous Driving",
         "Deep Learning"
     };
@@ -78,7 +80,8 @@ struct Developer {
 
 - SLAM and odometry
 - Sensor data processing
-- Lane perception
+- Lane tracking and post-processing
+- Kalman filtering / state estimation
 - Coordinate transformation
 - Real-time C++ systems
 - ROS and engineering tools
@@ -117,9 +120,69 @@ struct Developer {
   <img src="https://img.shields.io/badge/SLAM-008080?style=flat-square" />
   <img src="https://img.shields.io/badge/Feature%20Matching-E67E22?style=flat-square" />
   <img src="https://img.shields.io/badge/Pose%20Estimation-C0392B?style=flat-square" />
+  <img src="https://img.shields.io/badge/Kalman%20Filter-1F6F8B?style=flat-square" />
+  <img src="https://img.shields.io/badge/Lane%20Tracking-2E8B57?style=flat-square" />
+  <img src="https://img.shields.io/badge/State%20Estimation-8E44AD?style=flat-square" />
   <img src="https://img.shields.io/badge/Deep%20Learning-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" />
   <img src="https://img.shields.io/badge/ROS-22314E?style=flat-square&logo=ros&logoColor=white" />
   <img src="https://img.shields.io/badge/CUDA-76B900?style=flat-square&logo=nvidia&logoColor=white" />
+</p>
+
+---
+
+## 🧩 Capability Matrix
+
+> How my skills map onto real engineering work. Proficiency: ★★★★★ 主攻方向 · ★★★★☆ 熟练 · ★★★☆☆ 熟悉
+
+| Capability | Core Technology | Proficiency | Typical Work |
+| :-- | :-- | :--: | :-- |
+| 🛣️ **Lane Tracking Post-processing** | Kalman Filter (KF/EKF), data association, track management, curve fitting | ★★★★★ | State estimation and stable lane output on top of detection / segmentation results |
+| 🗺️ Visual Localization & Relocalization | VPR, global descriptors, local features, 2D–3D matching, PnP / RANSAC | ★★★★★ | Global retrieval, multi-reference localization, pose refinement |
+| 🧭 SLAM & Sensor Fusion | Tightly coupled LIO/VIO, ICP, pose graph, temporal calibration | ★★★★☆ | FAST-LIVO2 study, ICP implementation, odometry pipelines |
+| ⚙️ Real-time C++ Engineering | Modern C++ (11/17), multithreading, latency & memory optimization, CMake | ★★★★☆ | Modular algorithm design, real-time perception pipelines |
+| 🧠 Deep Learning & Vision | PyTorch, metric learning, feature learning, model evaluation | ★★★★☆ | Training and benchmarking retrieval / matching models |
+| 🧰 Engineering Toolchain | ROS / ROS2, Linux, Docker, Git, CUDA, Python | ★★★★☆ | ROS bag processing, experiment automation |
+
+### 🛣️ Lane Tracking Post-processing · Kalman Filter
+
+My current engineering focus: turning raw lane detections into **stable, temporally consistent lane curves** for downstream planning and control. The core is a Kalman-filter-based post-processing stage rather than a new detector.
+
+```text
+Lane detection / segmentation output (per frame)
+        │
+        ▼
+Data association ──► Mahalanobis gating + NN / Hungarian matching
+        │
+        ▼
+Kalman filter ────► predict (F, Q) → update (H, R) → state estimate
+        │
+        ▼
+Track management ─► tentative → confirmed → coasted → deleted
+        │
+        ▼
+Post-processing ──► temporal smoothing, outlier rejection,
+                    gap filling, coordinate transformation
+        │
+        ▼
+Stable lane model ─► polynomial curve + lateral offset / heading error
+```
+
+| Stage | Implementation Notes |
+| :-- | :-- |
+| State modeling | Cubic polynomial coefficients `[c0, c1, c2, c3]` (or lateral offset + heading), constant-velocity / constant-acceleration model |
+| Prediction | `x⁻ = F·x`, `P⁻ = F·P·Fᵀ + Q`, ego-motion compensated by vehicle speed and yaw rate |
+| Association | Mahalanobis-distance gating, nearest-neighbor / Hungarian assignment, multi-lane and occlusion handling |
+| Update | `K = P⁻Hᵀ(H·P⁻·Hᵀ + R)⁻¹`, measurement noise adapted to curvature and distance |
+| Track lifecycle | New track (tentative) → confirmed → extrapolated during dropouts → removed after lost timeout |
+| Smoothing | Temporal filtering, jump suppression, gap completion, unified vehicle / world coordinates |
+| Output | Lane geometry + lateral offset and heading error for planning and control |
+
+<p>
+  <img src="https://img.shields.io/badge/Kalman%20Filter-1F6F8B?style=flat-square" />
+  <img src="https://img.shields.io/badge/State%20Estimation-8E44AD?style=flat-square" />
+  <img src="https://img.shields.io/badge/Data%20Association-2E8B57?style=flat-square" />
+  <img src="https://img.shields.io/badge/Track%20Management-B9770E?style=flat-square" />
+  <img src="https://img.shields.io/badge/Curve%20Fitting-C0392B?style=flat-square" />
 </p>
 
 ---
@@ -257,6 +320,10 @@ Computer Vision
 └── Robotics Engineering
     ├── SLAM / Odometry
     ├── Sensor Processing
+    ├── Lane Tracking Post-processing
+    │   ├── Kalman Filter (KF / EKF)
+    │   ├── Data Association & Track Management
+    │   └── Temporal Smoothing & Curve Fitting
     ├── ROS
     └── Real-time C++ Systems
 ```
